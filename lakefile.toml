@@ -1,0 +1,18 @@
+name = "UnitaryTranspose"
+defaultTargets = ["Transpose", "Results"]
+
+[leanOptions]
+autoImplicit = false
+pp.unicode.fun = true
+
+[[require]]
+name = "QuantumAlg"
+git = "https://github.com/QudeLeap/Lean-QuantumAlg.git"
+rev = "3.5.2"
+
+[[lean_lib]]
+name = "Transpose"
+globs = ["Transpose.+"]
+
+[[lean_lib]]
+name = "Results"
