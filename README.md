@@ -1,6 +1,6 @@
 # Optimal Number of Queries for Deterministic and Exact Unitary Transposition
 
-Lean 4 formalization of **Theorem 1** in the manuscript by Lei Zhang, Ziao Tang and Xin Wang. The main declaration is [`Transpose.Paper.theorem1`](Transpose/Endpoints/Theorem1.lean). All results below are available through [`import Results`](Results.lean).
+Lean 4 formalization of **Theorem 1** in the manuscript by Lei Zhang, Ziao Tang and Xin Wang. The main declaration is [`Transpose.Paper.theorem1`](Transpose/Endpoints/Theorem1.lean). All Lean results below are available through [`import Results`](Results.lean).
 
 Given only forward calls to an unknown $d$-dimensional unitary $U$, a fixed-order circuit must apply $U^{\mathsf T}$ exactly, even to data entangled with a reference. For each $U$, the final workspace must be independent of the input. Its allowed dependence on $U$ gives two different query costs.
 
@@ -17,7 +17,7 @@ $$
 
 The ratio $Q_{\rm cl}(d)/Q_{\rm env}(d)$ tends to $2$ along **all** integer dimensions. The finite upper bound certifies existence. The factor of two describes the limit.
 
-[Build](#build-and-inspect) · [Quantitative bounds](#quantitative-route) · [Circuit model](#circuits-references-and-exact-costs) · [Proof guide](#proof-guide-by-manuscript-label)
+[Build](#build-and-inspect) · [Python checks](#reproducing-the-checks-in-appendices-c-and-e) · [Quantitative bounds](#quantitative-route) · [Circuit model](#circuits-references-and-exact-costs) · [Proof guide](#proof-guide-by-manuscript-label)
 
 ## Build and inspect
 
@@ -60,6 +60,22 @@ lake env leanchecker -v Results Transpose.Endpoints
 
 [Public](Tests/Public.lean) checks the statements and prints transitive axiom dependencies. The main theorem uses `propext`, `Classical.choice` and `Quot.sound`. [Model](Tests/Model.lean) builds the slot recursion and the two endpoint tests independently in coordinates. [Execution](Tests/Execution.lean) tests the layout and oracle event count. [Boundary](Tests/Boundary.lean) tests relative phases, the transpose on a reference, unequal feasible sets, diagram boundaries, collisions, integer cutoffs and both thresholds. The lint command targets the entry point. The kernel checker replays declarations from the entry point and the project's endpoint modules against compiled imports.
 
+## Reproducing the checks in Appendices C and E
+
+Run these commands from the repository root. The scripts run independently of Lean. Only the first command requires SymPy. The checks passed with Python 3.11.14 and SymPy 1.14.0, and with Python 3.12.3 and SymPy 1.12.
+
+```sh
+python verification/check_excursion.py
+python verification/check_chains.py
+python verification/check_chains.py --csv
+```
+
+**Appendix C.5** (`subsec:scalar`). [check_excursion.py](verification/check_excursion.py) uses exact rational arithmetic to check the five-point identity, the eleven windows and the polynomial signs in the [scalar inequality for one excursion](#exact-scalar-inequalities). On success it prints `All rational sign tests passed.` followed by the subdivision counts. The Lean proof checks its own rational bounds, so its subdivisions can differ.
+
+**Appendix E.3** (`subsec:certificates`). [check_chains.py](verification/check_chains.py) reads the 254 nonzero entries of Table II (`tab:chains`) from [chains.csv](verification/chains.csv). It reconstructs the 13 chains by reflection and checks all 109,400 cuts using integer arithmetic (`eqn:integer-join`, `eqn:reflection-identity`). It uses only the Python standard library.
+
+The `--csv` option prints the 13 points in Fig. 10 (`fig:budgets`) with the header `d,q`. Each chain certifies a feasible reset budget $q=Nd+1$ where $N$ is the number of joins. For example, the row `1024,6145` gives $Q_{\rm cl}(1024)\le 6145$. These finite upper bounds are independent of the Lean proof of Theorem 1.
+
 ## What the theorem says in Lean
 
 [`Transpose.queries`](Transpose/Endpoints/Optimum.lean) uses the least feasible natural number on the domain $d\ge2$. It is defined to be zero outside this domain. In an `IsLeast` proof, the first component supplies an implementation and the second compares it with every feasible count.
@@ -70,12 +86,12 @@ lake env leanchecker -v Results Transpose.Endpoints
 | Restricting the promise keeps the entire sets | [`Transpose.Paper.special`](Transpose/Endpoints/Admissible.lean), [`Transpose.Paper.cleanSU_eq`](Transpose/Endpoints/Admissible.lean), [`Transpose.Paper.channelSU_eq`](Transpose/Endpoints/Admissible.lean) |
 | The same two minima under $\mathrm{SU}(d)$ | [`Transpose.Paper.minima_special`](Transpose/Endpoints/Theorem1.lean) |
 | Normalized costs (`eqn:limits`) and ratio | [`Transpose.reset_limit`](Transpose/Endpoints/Limits.lean), [`Transpose.free_limit`](Transpose/Endpoints/Limits.lean), [`Transpose.cost_ratio`](Transpose/Endpoints/Limits.lean) |
-| Existential form named in the manuscript | [`Transpose.Paper.optimal_costs`](Transpose/Endpoints/Theorem1.lean) |
+| Existential statement of both minima for general unitaries and all three limits | [`Transpose.Paper.optimal_costs`](Transpose/Endpoints/Theorem1.lean) |
 | Least event counts for the actual library sequences | [`Transpose.Paper.least_events`](Transpose/Endpoints/Physical.lean), [`Transpose.Paper.counted_costs`](Transpose/Endpoints/Theorem1.lean) |
 
 ### Quantitative route
 
-Put $X=\ln d$ and let $n$ be the unique natural number with $n^3\le X<(n+1)^3$. The left inequalities hold for $X\ge100$. The right inequalities hold for $n\ge10^6$, equivalently $X\ge10^{18}$ by [`Transpose.Paper.upper_threshold`](Transpose/Endpoints/Physical.lean).
+Put $X=\ln d$ and let $n$ be the unique natural number with $n^3\le X<(n+1)^3$. The left inequalities hold for $X\ge100$. All four inequalities hold together for $n\ge10^6$, equivalently $X\ge10^{18}$ by [`Transpose.Paper.upper_threshold`](Transpose/Endpoints/Physical.lean).
 
 $$
 \begin{aligned}
@@ -86,7 +102,7 @@ $$
 
 [`Transpose.Lower.reset_ratio`](Transpose/Lower/Bounds.lean) and [`Transpose.Lower.free_ratio`](Transpose/Lower/Bounds.lean) apply to **every feasible count**. [`Transpose.lower_explicit`](Transpose/Endpoints/Rates.lean) specializes them to the minima. [`Transpose.reset_construction`](Transpose/Endpoints/Rates.lean) and [`Transpose.free_construction`](Transpose/Endpoints/Rates.lean) supply witnesses with the actual terminal clocks. [`Transpose.Paper.sequences_at`](Transpose/Endpoints/Physical.lean) gives the two implementations as counted sequences. [`Transpose.estimates_at`](Transpose/Endpoints/Rates.lean) combines the four estimates with a supplied bracket, and [`Transpose.Paper.rates`](Transpose/Endpoints/Physical.lean) states `eqn:rate-cl` and `eqn:rate-env` in the displayed units.
 
-The formalization discussion in the manuscript describes an earlier version of `lower_explicit` with $X\ge40000$. Here that name denotes the strengthened $X\ge100$ result. [`Transpose.estimates`](Transpose/Endpoints/Limits.lean) uses the new bounds, [`Transpose.bracket_error`](Transpose/Endpoints/Limits.lean) and [`Transpose.iterated_log_error`](Transpose/Endpoints/Limits.lean) prove $n/X\to0$ and $(\ln X)/X\to0$, and [`Transpose.limit_of_bounds`](Transpose/Endpoints/Limits.lean) gives both limits by squeezing. The ratio then follows by division.
+Appendix C.10 (`subsec:formal`) and [`Transpose.lower_explicit`](Transpose/Endpoints/Rates.lean) both give the lower bounds for $X = \ln d \ge 100$. [`Transpose.estimates`](Transpose/Endpoints/Limits.lean) combines the bounds. [`Transpose.bracket_error`](Transpose/Endpoints/Limits.lean) and [`Transpose.iterated_log_error`](Transpose/Endpoints/Limits.lean) prove $n/X\to0$ and $(\ln X)/X\to0$. [`Transpose.limit_of_bounds`](Transpose/Endpoints/Limits.lean) gives both limits by squeezing. The ratio then follows by division.
 
 ## Circuits, references and exact costs
 
@@ -124,7 +140,9 @@ A parent is a nonincreasing sequence of column heights. The mark identifies a pr
 | 4 `prop:exactflow` | **Alternative derivation for the main proof.** The construction direction uses item 2. [`Transpose.Paths.Eval.feasible`](Transpose/Paths/Eval/Feasible.lean) and [`Transpose.Paths.Eval.Reach.compare`](Transpose/Paths/ReadTransfer.lean) read an arbitrary circuit directly for item 3. The full converse classification by schedules, the full-first-column condition and the identification of record weights with irreducible Haar norms remain outside the theorem proved here. |
 | 5 `lem:alignment` | **Alignment.** [`Transpose.Compiler.align_family`](Transpose/Compiler/Alignment.lean) gives one isometry for the entire family when the target dimension suffices. [`Transpose.Compiler.align_family_padded`](Transpose/Compiler/Alignment.lean) handles a smaller target. [`Transpose.Compiler.transport_frames`](Transpose/Compiler/Embed.lean) and [`Transpose.Compiler.bridge_of_le`](Transpose/Compiler/Alignment.lean) implement the frame versions. |
 
-[`Transpose.Paths.Exchange.block_formula`](Transpose/Paths/SwapBlock.lean), [`Transpose.Paths.Sector.pair`](Transpose/Paths/SectorPair.lean) and [`Transpose.Paths.local_rules`](Transpose/Paths/SectorTower.lean) construct the signed two-path rotation and local rules (`eqn:rotation`, `eqn:twodiag`). The clocked constructions in the main proof use [`Transpose.Compiler.Flow`](Transpose/Compiler/Flow.lean) and [`Transpose.Compiler.Path.terminal`](Transpose/Compiler/Path.lean) for Gram kernels (`eqn:environment-gram`, `eqn:gram-clock`). The direct readout uses [`Transpose.Paths.Eval.read_nonneg`](Transpose/Paths/Eval/Functional.lean), [`Transpose.Paths.Eval.read_query`](Transpose/Paths/Eval/Call.lean) and [`Transpose.Paths.Resolution.terminal`](Transpose/Cells/ReadFinal.lean) for the comparison consequences of `eqn:tworeads` and `eqn:ro-terminal`.
+[`Transpose.Paths.Exchange.block_formula`](Transpose/Paths/SwapBlock.lean), [`Transpose.Paths.Sector.pair`](Transpose/Paths/SectorPair.lean) and [`Transpose.Paths.local_rules`](Transpose/Paths/SectorTower.lean) derive the signed two-path rotation and local rules (`eqn:swap-form`, `eqn:rotation`, `eqn:twodiag`). The clocked constructions in the main proof use [`Transpose.Compiler.Flow`](Transpose/Compiler/Flow.lean) and [`Transpose.Compiler.Path.terminal`](Transpose/Compiler/Path.lean) for Gram kernels (`eqn:environment-gram`, `eqn:gram-clock`).
+
+**Reading a circuit.** The manuscript uses `eqn:kernel-coefficients`, `eqn:twirled-kernel` and `eqn:twirled-block` to recover a schedule. For the comparison in item 3, [`Transpose.Paths.Eval.Gram`](Transpose/Paths/Eval/Gram.lean) takes a Haar average of products of matrix entries. [`Transpose.Paths.Eval.read`](Transpose/Paths/Eval/Functional.lean) uses these Gram matrices to define a linear functional. [`Transpose.Paths.Eval.read_nonneg`](Transpose/Paths/Eval/Functional.lean), [`Transpose.Paths.Eval.read_query`](Transpose/Paths/Eval/Call.lean) and [`Transpose.Paths.Resolution.terminal`](Transpose/Cells/ReadFinal.lean) give the comparison consequences of `eqn:tworeads` and `eqn:ro-terminal`.
 
 ### Appendix B · exact constructions
 
@@ -166,15 +184,15 @@ In the full sweeps $N$ counts joins. Horizontal and vertical moves each consume 
 
 | Left coordinate $u$ | Certificate |
 | --- | --- |
-| $0<u\le3/2000$ | [`Transpose.Robin.small`](Transpose/Scalar/Small.lean) uses the five-point identity [`Transpose.Robin.Small.rational`](Transpose/Scalar/SmallCore.lean) and a bound for the logarithmic terms. |
-| $3/2000\le u\le7/100$ | [`Transpose.Robin.middle`](Transpose/Scalar/Middle.lean) combines the square identity [`Transpose.Robin.Mid.kernel`](Transpose/Scalar/Dual.lean) with [`Transpose.Robin.Mid.covered`](Transpose/Scalar/MidBase.lean). [`Transpose.Robin.Mid.odd_tail`](Transpose/Scalar/LogEnclosure.lean) and [`Transpose.Robin.Mid.enclosed`](Transpose/Scalar/LogEnclosure.lean) bound the odd series for $\operatorname{arctanh}$ through degree $23$ at the [rational sites](Transpose/Scalar/Sites.lean). [`Transpose.Robin.Mid.arithmetic_0`](Transpose/Scalar/Windows.lean) through [`Transpose.Robin.Mid.arithmetic_10`](Transpose/Scalar/Windows.lean) check all eleven windows. |
-| $7/100\le u<1/2$ | [`Transpose.Robin.large`](Transpose/Scalar/Large.lean) uses [`Transpose.Robin.Large.Box.locate`](Transpose/Scalar/Locate.lean) to place the probe. [`Transpose.Robin.Large.P_sharp`](Transpose/Scalar/LargeCoord.lean), [`Transpose.Robin.Large.Q_simple`](Transpose/Scalar/LargeCoord.lean) and [`Transpose.Robin.Large.support_exact`](Transpose/Scalar/LargeProbe.lean) supply the moment estimates (`eqn:sc-P`, `eqn:sc-Q`). [`Transpose.Robin.Large.Box.compare`](Transpose/Scalar/Depth.lean) combines the two ranges split at $a=31/50$. |
+| $0<u\le3/2000$ | [`Transpose.Robin.Small.rational`](Transpose/Scalar/SmallCore.lean) proves nonnegativity using the five-point identity (`eqn:positive-functional`). [`Transpose.Robin.small`](Transpose/Scalar/Small.lean) uses the resulting bound to choose between $1/9$ and $2/3$ directly (`eqn:five-point-bound`). |
+| $3/2000\le u\le7/100$ | [`Transpose.Robin.middle`](Transpose/Scalar/Middle.lean) applies [`Transpose.Robin.Mid.covered`](Transpose/Scalar/MidBase.lean) to the eleven windows. [`Transpose.Robin.Mid.kernel`](Transpose/Scalar/Dual.lean) supplies the inequality from `eqn:square-completion`. [`Transpose.Robin.Mid.odd_tail`](Transpose/Scalar/LogEnclosure.lean) and [`Transpose.Robin.Mid.enclosed`](Transpose/Scalar/LogEnclosure.lean) bound the odd series for $\operatorname{arctanh}$ through degree $23$ at the [rational sites](Transpose/Scalar/Sites.lean). [`Transpose.Robin.Mid.arithmetic_0`](Transpose/Scalar/Windows.lean) through [`Transpose.Robin.Mid.arithmetic_10`](Transpose/Scalar/Windows.lean) check all eleven windows. |
+| $7/100\le u<1/2$ | [`Transpose.Robin.large`](Transpose/Scalar/Large.lean) uses [`Transpose.Robin.Large.Box.locate`](Transpose/Scalar/Locate.lean) to place the probe. [`Transpose.Robin.Large.P_sharp`](Transpose/Scalar/LargeCoord.lean) and [`Transpose.Robin.Large.Q_simple`](Transpose/Scalar/LargeCoord.lean) bound the two moments (`eqn:sc-P`, `eqn:sc-Q`). [`Transpose.Robin.Large.depth0`](Transpose/Scalar/LargeProbe.lean) and [`Transpose.Robin.Large.depth1`](Transpose/Scalar/LargeProbe.lean) bound the probe depth using the two rows of `eqn:regime-bounds`. [`Transpose.Robin.Large.Box.compare`](Transpose/Scalar/Depth.lean) combines the two ranges split at $a=31/50$. |
 
 [`Transpose.Robin.win`](Transpose/Scalar/Interval.lean) writes an interval point as $(l+ht)/(1+t)$ with $t\ge0$. Enlarging the upper endpoint by a small exact rational includes the original right edge. The proofs split the boxes, eliminate impossible branches by inequalities, clear positive denominators, normalize the polynomials and check their signs. [`Transpose.Robin.Large.Box.margin0`](Transpose/Scalar/Margin0.lean), [`Transpose.Robin.Large.Box.margin1`](Transpose/Scalar/Margin1.lean), [`Transpose.Robin.Large.Box.tilt0`](Transpose/Scalar/Tilt0.lean) and [`Transpose.Robin.Large.Box.tilt1`](Transpose/Scalar/Tilt1.lean) cover the boundary $ar=3/10$ directly. [`Transpose.Robin.Large.Box.affine`](Transpose/Scalar/Depth.lean) then gives the bound throughout the allowed range of the perturbation.
 
 #### From almost everywhere to every point
 
-[`Transpose.Robin.Bridge.W_uniform`](Transpose/Comparison/UniformGap.lean) gives the supremum-norm Lipschitz constant $5/2$ independently of $N$ (`eqn:Wlip`). Average over a cube of side $\delta=\theta^2/64$ (`eqn:cube`). [`Transpose.Paper.averaged_error`](Transpose/Comparison/Gap.lean) and [`Transpose.Paper.tied_error`](Transpose/Comparison/Gap.lean) control the error, including coincident coordinates. The common drift $\sigma=\theta^2/10$ pays $6\delta\le\sigma$. [`Transpose.Paper.score_price`](Transpose/Comparison/Drift.lean), [`Transpose.Paper.score_cross`](Transpose/Comparison/Smooth.lean), [`Transpose.Paper.response_change`](Transpose/Comparison/Drift.lean), [`Transpose.Paper.score_drop`](Transpose/Comparison/Drift.lean) and [`Transpose.Paper.score_partial`](Transpose/Comparison/Drift.lean) give the bounds and the partial derivatives. [`Transpose.Paper.faceScale_bound`](Transpose/Comparison/Drift.lean) yields $2/\delta=128/\theta^2$.
+[`Transpose.Robin.Bridge.W_uniform`](Transpose/Comparison/UniformGap.lean) gives the supremum-norm Lipschitz constant $5/2$ independently of $N$ (`eqn:Wlip`). Average over a cube of side $\delta=\theta^2/64$ (`eqn:cube`). [`Transpose.Paper.averaged_error`](Transpose/Comparison/Gap.lean) and [`Transpose.Paper.tied_error`](Transpose/Comparison/Gap.lean) control the error, including coincident coordinates. [`Transpose.Paper.score`](Transpose/Comparison/Drift.lean) and [`Transpose.Paper.response`](Transpose/Comparison/Drift.lean) define the smoothed score and its coordinate response (`eqn:smoothed-score`). The common drift $\sigma=\theta^2/10$ covers the error since $6\delta\le\sigma$. [`Transpose.Paper.score_price`](Transpose/Comparison/Drift.lean), [`Transpose.Paper.score_cross`](Transpose/Comparison/Smooth.lean), [`Transpose.Paper.response_change`](Transpose/Comparison/Drift.lean), [`Transpose.Paper.score_drop`](Transpose/Comparison/Drift.lean) and [`Transpose.Paper.score_partial`](Transpose/Comparison/Drift.lean) give the bounds and the partial derivatives. [`Transpose.Paper.faceScale_bound`](Transpose/Comparison/Drift.lean) yields $2/\delta=128/\theta^2$.
 
 #### Discrete lower bounds
 
@@ -191,10 +209,16 @@ These links locate the intermediate calculations used in the proof. Several manu
 
 | TeX labels | Calculation |
 | --- | --- |
+| `eqn:vacancy-odds` | [`Transpose.Pulse.odds`](Transpose/Pulse/Grid.lean), [`Transpose.Pulse.mass`](Transpose/Pulse/Prefix.lean) and [`Transpose.Pulse.moment`](Transpose/Pulse/Prefix.lean) define the odds, prefix mass and first moment. [`Transpose.Sweep.odds_step`](Transpose/Pulse/Sweep/Boundary.lean) gives the increment. |
 | `eqn:slope`, `eqn:pulseover` | [`Transpose.Sweep.slopes`](Transpose/Pulse/Sweep/Boundary.lean), [`Transpose.Sweep.out_sq`](Transpose/Pulse/Sweep/Boundary.lean) and the recurrence [`Transpose.Pulse.Shape.Prec`](Transpose/Pulse/Window.lean) |
+| `eqn:block-amplitudes`, `eqn:geometric-parameters` | [`Transpose.Pulse.Shape.P`](Transpose/Pulse/Window.lean), [`Transpose.Pulse.Shape.B`](Transpose/Pulse/Window.lean) and [`Transpose.Pulse.Shape.A`](Transpose/Pulse/Window.lean) define the recurrence. [`Transpose.Pulse.window`](Transpose/Pulse/Basic.lean) and [`Transpose.Pulse.factor`](Transpose/Pulse/Basic.lean) use a fixed ratio. |
 | `eqn:factor1`, `eqn:factor2`, `eqn:momentcoeff` | Window factorization [`Transpose.Pulse.window_factor`](Transpose/Pulse/Basic.lean), [`Transpose.Pulse.factor_identity`](Transpose/Pulse/Basic.lean) and the rounded coefficients [`Transpose.Pulse.Mesh.coeff_left`](Transpose/Pulse/Mesh.lean), [`Transpose.Pulse.Mesh.coeff_right`](Transpose/Pulse/Mesh.lean) |
+| `eqn:rounded-grid`, `eqn:pulse-entrance` | [`Transpose.Pulse.Shape.K`](Transpose/Pulse/Grid.lean) and [`Transpose.Pulse.Mesh.a`](Transpose/Pulse/Mesh.lean) give the scale and integer knots. [`Transpose.Pulse.Mesh.raw`](Transpose/Pulse/Input.lean) gives the unnormalized entrance. |
+| `eqn:elementary-array`, `eqn:correction-pair` | [`Transpose.Freeze.Atom.H`](Transpose/Freeze/Atom.lean) and [`Transpose.Freeze.Atom.V`](Transpose/Freeze/Atom.lean) define the ideal array. [`Transpose.Freeze.extraJ`](Transpose/Freeze/Array.lean) and [`Transpose.Freeze.extraK`](Transpose/Freeze/Array.lean) give the two corrections. |
 | `eqn:old-increment`, `eqn:shortideal`, `eqn:products`, `eqn:reserve` | [`Transpose.Freeze.Sweep`](Transpose/Freeze/Array.lean), [`Transpose.Freeze.History.old_weight`](Transpose/Freeze/Weight.lean), [`Transpose.Freeze.History.old_down`](Transpose/Freeze/History.lean), [`Transpose.Freeze.History.old_across`](Transpose/Freeze/History.lean), [`Transpose.Freeze.History.reserve`](Transpose/Freeze/History.lean) |
+| `eqn:entrance-law`, `eqn:carry-mass` | [`Transpose.Freeze.Sweep.entry`](Transpose/Freeze/Stage.lean) and [`Transpose.Freeze.Sweep.Stage.inlet_cut`](Transpose/Freeze/Stage.lean) describe the input. [`Transpose.Freeze.Sweep.backlog`](Transpose/Freeze/Carry.lean), [`Transpose.Freeze.release`](Transpose/Freeze/Exit.lean) and [`Transpose.Freeze.Sweep.carry`](Transpose/Freeze/Carry.lean) account for the outgoing mass. |
 | `eqn:shortbudget`, `eqn:carrysplit`, `eqn:joindecay` | [`Transpose.Freeze.Sweep.Stage.defect`](Transpose/Freeze/Stage.lean), [`Transpose.Freeze.carry_split`](Transpose/Freeze/Exit.lean), [`Transpose.Freeze.meets_early`](Transpose/Freeze/Join.lean), [`Transpose.Freeze.meets_late`](Transpose/Freeze/Join.lean) |
+| `eqn:logistic-step`, `eqn:level-function` | [`Transpose.Robin.Sig.p_has`](Transpose/Comparison/Robin/Sig.lean) identifies the derivative of the logistic step. [`Transpose.Robin.Fit.Hills.CDF`](Transpose/Comparison/Robin/CDF.lean) takes the upper branch at equality. |
 | `eqn:gammas`, `eqn:packet`, `eqn:split`, `eqn:area` | [`Transpose.Robin.Fit.Hills.telescope`](Transpose/Comparison/Robin/Records.lean), [`Transpose.Robin.Fit.Hills.packet_value`](Transpose/Comparison/Robin/Records.lean), [`Transpose.Robin.Fit.Hills.U_split`](Transpose/Comparison/Robin/CDF.lean), [`Transpose.Robin.Fit.Hills.upper_val`](Transpose/Comparison/Robin/Level.lean) |
 | `eqn:ws`, `eqn:fitderiv`, `eqn:fit-bounds` | [`Transpose.Robin.Fit.Hills.w_bound`](Transpose/Comparison/Robin/CDF.lean), [`Transpose.Robin.Fit.Hills.pay_deriv`](Transpose/Comparison/Robin/PayFamily.lean), [`Transpose.Robin.Fit.Hills.H_bounds`](Transpose/Comparison/Robin/Lipschitz.lean) |
 | `eqn:gdef`, `eqn:g-id` | [`Transpose.Robin.Sig.g`](Transpose/Comparison/Robin/Sig.lean), [`Transpose.Robin.Sig.p_gap`](Transpose/Comparison/Robin/SigPair.lean), [`Transpose.Robin.Sig.q_pair`](Transpose/Comparison/Robin/SigPair.lean), [`Transpose.Robin.Sig.g_has`](Transpose/Comparison/Robin/SigDeriv.lean) |
@@ -202,18 +226,28 @@ These links locate the intermediate calculations used in the proof. Several manu
 | `eqn:tent`, `eqn:sandwich` | [`Transpose.Robin.Fit.tent`](Transpose/Comparison/Robin/Tent.lean), [`Transpose.Robin.Sig.adequate`](Transpose/Comparison/Robin/SigTent.lean) |
 | `eqn:lower-rate`, `eqn:boundsCD` | [`Transpose.Weak.inc`](Transpose/Comparison/Weak/Integral.lean), [`Transpose.Robin.Bridge.speed`](Transpose/Comparison/Weak/BridgeRate.lean), [`Transpose.Robin.Bridge.pay_bound`](Transpose/Comparison/Weak/BridgeValue.lean) |
 | `eqn:Jdef`, `eqn:primitives`, `eqn:derivativeA`, `eqn:paid` | [`Transpose.Robin.Sig.J`](Transpose/Comparison/Robin/Sig.lean), [`Transpose.Robin.Sig.T_has`](Transpose/Comparison/Robin/SigDeriv.lean), [`Transpose.Robin.Sig.J_has`](Transpose/Comparison/Robin/SigDeriv.lean), [`Transpose.Robin.Pay.top_has`](Transpose/Comparison/Robin/PayArc.lean), [`Transpose.Robin.Pay.bot_has`](Transpose/Comparison/Robin/PayArc.lean), [`Transpose.Robin.Pay.witnesses`](Transpose/Comparison/Robin/PayTotal.lean) |
+| `eqn:slope-cancellation` | [`Transpose.Robin.Pay.residual_id`](Transpose/Comparison/Robin/PayPoint.lean) and [`Transpose.Robin.Pay.residual_le`](Transpose/Comparison/Robin/PayPoint.lean) give the cancellation and the pointwise bound. |
+| `eqn:scaled-variables`, `eqn:area-variables` | [`Transpose.Robin.A`](Transpose/Scalar/Data.lean), [`Transpose.Robin.B`](Transpose/Scalar/Data.lean), [`Transpose.Robin.L`](Transpose/Scalar/Data.lean), [`Transpose.Robin.Mean.R`](Transpose/Comparison/Robin/Mean.lean), [`Transpose.Robin.Sig.area`](Transpose/Comparison/Robin/SigIntegral.lean) and [`Transpose.Robin.Mean.massLB`](Transpose/Comparison/Robin/Mean.lean) |
 | `eqn:sc-axis`, `eqn:sc-mass`, `eqn:sc-area` | [`Transpose.Robin.Sig.axis_eq`](Transpose/Comparison/Robin/SigPair.lean), [`Transpose.Robin.Sig.mass_eq`](Transpose/Comparison/Robin/SigIntegral.lean), [`Transpose.Robin.Sig.area_ge`](Transpose/Comparison/Robin/SigIntegral.lean), [`Transpose.Robin.Sig.area_slope`](Transpose/Comparison/Robin/SigIntegral.lean) |
+| `eqn:scaled-deficit`, `eqn:cost-identity` | [`Transpose.Robin.Mean.bracket`](Transpose/Comparison/Robin/Mean.lean) and [`Transpose.Robin.Mean.cost`](Transpose/Comparison/Robin/Mean.lean) define the two quantities. [`Transpose.Robin.Sig.charge_eq`](Transpose/Comparison/Robin/SigCost.lean) proves the identity after clearing the denominator. |
 | `eqn:sc-coarse`, `eqn:sc-target`, `eqn:sc-cost` | [`Transpose.Robin.Sig.cost_nonpos`](Transpose/Comparison/Robin/SigCost.lean), [`Transpose.Robin.T`](Transpose/Scalar/Data.lean), [`Transpose.Robin.κ`](Transpose/Scalar/Data.lean), [`Transpose.Robin.Sig.on_loss`](Transpose/Comparison/Robin/SigCost.lean), [`Transpose.Robin.Sig.toData`](Transpose/Comparison/Robin/SigData.lean) |
-| `eqn:margins`, `eqn:changes` | [`Transpose.Lower.Large.rounded`](Transpose/Lower/Dual.lean), [`Transpose.Lower.Large.velocity_ratio`](Transpose/Lower/Clipped.lean), [`Transpose.Lower.Large.derivative_change`](Transpose/Lower/Dual.lean), [`Transpose.Cells.LowFree.Round.pair`](Transpose/Lower/Free/SmoothRound.lean) |
+| `eqn:test-functions` | [`Transpose.Robin.X`](Transpose/Scalar/Data.lean), [`Transpose.Robin.k`](Transpose/Scalar/Data.lean), [`Transpose.Robin.F`](Transpose/Scalar/Data.lean) and [`Transpose.Robin.D`](Transpose/Scalar/Data.lean) define the scalar functions. [`Transpose.Robin.Sig.depth_eq`](Transpose/Comparison/Robin/SigData.lean) relates the depth to the profile. |
+| `eqn:window-coefficients`, `eqn:square-completion` | [`Transpose.Robin.Mid.Xc`](Transpose/Scalar/Dual.lean), [`Transpose.Robin.Mid.Yc`](Transpose/Scalar/Dual.lean) and [`Transpose.Robin.Mid.Zc`](Transpose/Scalar/Dual.lean) define the coefficients. The proof of [`Transpose.Robin.Mid.kernel_aux`](Transpose/Scalar/Dual.lean) completes the square. |
+| `eqn:window-bounds` | [`Transpose.Robin.Mid.gain`](Transpose/Scalar/MidBase.lean) and [`Transpose.Robin.Mid.loss`](Transpose/Scalar/MidBase.lean) are the functions $G$ and $H$. |
+| `eqn:rescaled-ratio`, `eqn:rational-envelope` | [`Transpose.Robin.Large.Box.credit_eq`](Transpose/Scalar/Locate.lean) and [`Transpose.Robin.Large.Box.cost_eq`](Transpose/Scalar/Locate.lean) give the rescaled expressions. [`Transpose.Robin.Large.f_cap`](Transpose/Scalar/LargeAtanh.lean), [`Transpose.Robin.Large.f_rough`](Transpose/Scalar/LargeAtanh.lean) and [`Transpose.Robin.Large.cap_probe`](Transpose/Scalar/LargeAtanh.lean) give the rational bounds. |
+| `eqn:regime-bounds` | [`Transpose.Robin.Large.support_exact`](Transpose/Scalar/LargeProbe.lean) is the coefficient identity used for the second row. [`Transpose.Robin.Large.lower1`](Transpose/Scalar/LargeProbe.lean) proves the corresponding lower bound. |
+| `eqn:weight-comparison` | [`Transpose.LowReset.gap_sq`](Transpose/Lower/Reset/Gap.lean), [`Transpose.LowReset.pos_distance`](Transpose/Lower/Reset/SmoothPos.lean) and [`Transpose.LowReset.weight_ratio`](Transpose/Lower/Reset/Gap.lean) cover the reset coordinates. |
+| `eqn:capped-weights` | [`Transpose.Lower.Large.gap_bound`](Transpose/Lower/Clipped.lean), [`Transpose.Lower.Large.position_gap`](Transpose/Lower/Step.lean) and [`Transpose.Lower.Large.velocity_ratio`](Transpose/Lower/Clipped.lean) cover the clipped coordinates. |
+| `eqn:margins`, `eqn:changes` | [`Transpose.Lower.Large.rounded`](Transpose/Lower/Dual.lean), [`Transpose.Lower.Large.derivative_change`](Transpose/Lower/Dual.lean), [`Transpose.Cells.LowFree.Round.pair`](Transpose/Lower/Free/SmoothRound.lean) |
 
 </details>
 
 ### Independent results outside Theorem 1
 
-The scope follows the manuscript's distinction between the proof of Theorem 1 and the further questions in Appendices D–F. The following statements are outside this formalization.
+Appendices D–F address questions outside the Lean formalization of Theorem 1.
 
 | Appendix | Independent questions |
 | --- | --- |
 | D | 20 `cor:choice` coherent control of direction, 21 `prop:width` minimum total cost with early delivery, 22 `prop:times` joint delivery and reset times, 23 `prop:sparse` constructions with fewer frozen columns |
-| E | Small-dimension schedules and parallel benchmarks |
+| E | Small-dimension schedules, parallel benchmarks and the finite reset certificates [checked in Python](#reproducing-the-checks-in-appendices-c-and-e) |
 | F | 24 `prop:common` delivery, reset and coherent choice for other transformations, 25 `prop:local` local second-order simulation |
